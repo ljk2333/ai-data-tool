@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}CSV质量分析{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h2 class="mb-3">CSV 数据质量分析</h2>
+        <p><strong>文件名：</strong>{{ filename }}</p>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-3">
+                <div class="alert alert-primary mb-0">
+                    <strong>总行数</strong><br>{{ analysis.rows }}
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="alert alert-success mb-0">
+                    <strong>总列数</strong><br>{{ analysis.cols }}
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="alert alert-warning mb-0">
+                    <strong>重复行数</strong><br>{{ analysis.duplicate_rows }}
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="alert alert-info mb-0">
+                    <strong>质量评分</strong><br>{{ analysis.quality_score }} / 100（{{ analysis.quality_level }}）
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <div class="card border-0 bg-light">
+                    <div class="card-body">
+                        <h5>整体指标</h5>
+                        <p class="mb-1">缺失率：{{ analysis.missing_rate }}%</p>
+                        <p class="mb-1">重复率：{{ analysis.duplicate_rate }}%</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <canvas id="missingChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h4 class="mb-3">字段质量明细</h4>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>列名</th>
+                        <th>缺失值数量</th>
+                        <th>数据类型</th>
+                        <th>异常值数量</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for col in columns %}
+                    <tr>
+                        <td>{{ col }}</td>
+                        <td>{{ analysis.missing_values[col] }}</td>
+                        <td>{{ analysis.column_types[col] }}</td>
+                        <td>{{ analysis.outlier_counts.get(col, 0) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h4 class="mb-3">前 10 行数据预览</h4>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        {% for col in columns %}
+                        <th>{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in tables %}
+                    <tr>
+                        {% for col in columns %}
+                        <td>{{ row[col] }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h4 class="mb-3">执行清洗</h4>
+        <form action="/clean_csv/{{ filename }}" method="post">
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="drop_na" id="drop_na">
+                <label class="form-check-label" for="drop_na">
+                    同时删除含缺失值的行
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-danger">执行清洗</button>
+            <a href="/" class="btn btn-secondary">返回首页</a>
+        </form>
+    </div>
+</div>
+
+<script>
+const ctx = document.getElementById('missingChart');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ analysis.chart_labels | tojson }},
+        datasets: [{
+            label: '缺失值数量',
+            data: {{ analysis.chart_values | tojson }},
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: true
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
