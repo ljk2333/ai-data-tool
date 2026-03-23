@@ -3,54 +3,126 @@
 {% block title %}清洗结果{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm mb-4">
-    <div class="card-body p-4">
-        <h2 class="mb-3">清洗结果</h2>
+<section class="page-header-card">
+    <div>
+        <div class="section-tag">Cleaning Result</div>
+        <h1 class="page-title">清洗结果</h1>
+        <p class="page-subtitle">已完成数据清洗与结果导出，可查看前后评分变化与清洗策略执行情况。</p>
+    </div>
+</section>
 
-        <div class="row g-3">
-            <div class="col-md-4">
-                <div class="alert alert-primary mb-0">
-                    <strong>原始行数</strong><br>{{ result_info.original_rows }}
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="alert alert-success mb-0">
-                    <strong>清洗后行数</strong><br>{{ result_info.cleaned_rows }}
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="alert alert-warning mb-0">
-                    <strong>删除行数</strong><br>{{ result_info.removed_rows }}
-                </div>
-            </div>
+<section class="metric-grid">
+    <div class="metric-card metric-blue">
+        <div class="metric-label">原始行数</div>
+        <div class="metric-value">{{ result_info.original_rows }}</div>
+    </div>
+    <div class="metric-card metric-green">
+        <div class="metric-label">清洗后行数</div>
+        <div class="metric-value">{{ result_info.cleaned_rows }}</div>
+    </div>
+    <div class="metric-card metric-yellow">
+        <div class="metric-label">删除行数</div>
+        <div class="metric-value">{{ result_info.removed_rows }}</div>
+    </div>
+    <div class="metric-card metric-cyan">
+        <div class="metric-label">质量提升</div>
+        <div class="metric-value">{{ result_info.score_before }} → {{ result_info.score_after }}</div>
+        <div class="metric-extra">{{ result_info.level_before }} → {{ result_info.level_after }}</div>
+    </div>
+</section>
+
+<section class="two-col-grid">
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3>清洗前质量状态</h3>
+            <span class="status-chip">{{ result_info.level_before }}</span>
         </div>
-
-        <div class="row g-3 mt-2">
-            <div class="col-md-6">
-                <div class="card border-0 bg-light">
-                    <div class="card-body">
-                        <h5>清洗前评分</h5>
-                        <p class="mb-1">{{ result_info.score_before }} / 100</p>
-                        <p class="mb-0">等级：{{ result_info.level_before }}</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card border-0 bg-light">
-                    <div class="card-body">
-                        <h5>清洗后评分</h5>
-                        <p class="mb-1">{{ result_info.score_after }} / 100</p>
-                        <p class="mb-0">等级：{{ result_info.level_after }}</p>
-                    </div>
-                </div>
-            </div>
+        <div class="score-block">
+            <div class="score-value">{{ result_info.score_before }} / 100</div>
+            <div class="score-note">缺失率 {{ analysis_before.missing_rate }}% ｜ 重复率 {{ analysis_before.duplicate_rate }}%</div>
         </div>
+        <ul class="summary-list">
+            {% for item in analysis_before.issue_summary %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </div>
 
-        <div class="mt-4">
-            <a href="/download/{{ filename }}" class="btn btn-success">下载清洗后的文件</a>
-            <a href="/" class="btn btn-secondary">返回首页</a>
-            <a href="/history" class="btn btn-outline-primary">查看历史记录</a>
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3>清洗后质量状态</h3>
+            <span class="status-chip">{{ result_info.level_after }}</span>
+        </div>
+        <div class="score-block">
+            <div class="score-value">{{ result_info.score_after }} / 100</div>
+            <div class="score-note">缺失率 {{ analysis_after.missing_rate }}% ｜ 重复率 {{ analysis_after.duplicate_rate }}%</div>
+        </div>
+        <ul class="summary-list">
+            {% for item in analysis_after.issue_summary %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <h3>本次清洗策略执行情况</h3>
+        <span class="status-chip">{{ result_info.cleaning_stats.dataset_profile }}</span>
+    </div>
+
+    <div class="strategy-summary-grid">
+        <div class="mini-stat">
+            <span class="mini-label">去重删除</span>
+            <strong>{{ result_info.cleaning_stats.duplicate_removed }}</strong>
+        </div>
+        <div class="mini-stat">
+            <span class="mini-label">关键字段缺失删除</span>
+            <strong>{{ result_info.cleaning_stats.critical_missing_removed }}</strong>
+        </div>
+        <div class="mini-stat">
+            <span class="mini-label">规则违规删除</span>
+            <strong>{{ result_info.cleaning_stats.invalid_removed }}</strong>
         </div>
     </div>
-</div>
+
+    <div class="strategy-tags mt-3">
+        {% if result_info.cleaning_stats.remove_duplicates %}
+        <span>已启用：删除重复记录</span>
+        {% endif %}
+        {% if result_info.cleaning_stats.drop_missing_critical %}
+        <span>已启用：删除关键字段缺失记录</span>
+        {% endif %}
+        {% if result_info.cleaning_stats.remove_invalid %}
+        <span>已启用：删除领域规则违规记录</span>
+        {% endif %}
+    </div>
+
+    {% if result_info.cleaning_stats.critical_columns %}
+    <p class="muted-text mt-3">
+        关键字段：{{ result_info.cleaning_stats.critical_columns | join('、') }}
+    </p>
+    {% endif %}
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <h3>操作结论</h3>
+        <span class="status-chip">Summary</span>
+    </div>
+
+    <div class="conclusion-box">
+        {% if result_info.score_after > result_info.score_before %}
+            本次清洗后数据质量评分明显提升，说明当前策略能够有效改善数据可交付性。
+        {% else %}
+            本次清洗后评分变化有限，建议进一步引入更细粒度的数据规则或字段级处理策略。
+        {% endif %}
+    </div>
+
+    <div class="action-row mt-4">
+        <a href="/download/{{ filename }}" class="primary-btn">下载清洗后的文件</a>
+        <a href="/" class="secondary-btn">返回首页</a>
+        <a href="/history" class="ghost-btn">查看历史记录</a>
+    </div>
+</section>
 {% endblock %}

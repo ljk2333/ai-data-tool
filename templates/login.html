@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - AI训练数据质量检查与交付平台{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-card">
+        <div class="section-tag">Login</div>
+        <h1 class="auth-title">登录账号</h1>
+        <p class="page-subtitle">登录后可查看和管理仅属于自己的处理历史。</p>
+
+        {% if error %}
+        <div class="auth-error">{{ error }}</div>
+        {% endif %}
+
+        <form action="/login" method="post" class="auth-form">
+            <label>用户名</label>
+            <input type="text" name="username" required>
+
+            <label>密码</label>
+            <input type="password" name="password" required>
+
+            <button type="submit" class="primary-btn auth-btn">登录</button>
+        </form>
+
+        <p class="auth-footer">
+            还没有账号？
+            <a href="/register">立即注册</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

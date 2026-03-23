@@ -3,147 +3,229 @@
 {% block title %}CSV质量分析{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm mb-4">
-    <div class="card-body p-4">
-        <h2 class="mb-3">CSV 数据质量分析</h2>
-        <p><strong>文件名：</strong>{{ filename }}</p>
+<section class="page-header-card">
+    <div>
+        <div class="section-tag">Analysis Dashboard</div>
+        <h1 class="page-title">CSV 数据质量分析</h1>
+        <p class="page-subtitle">
+            数据集：{{ analysis.profile_name }} ｜ 文件名：{{ filename }}
+        </p>
+    </div>
+</section>
 
-        <div class="row g-3 mt-2">
-            <div class="col-md-3">
-                <div class="alert alert-primary mb-0">
-                    <strong>总行数</strong><br>{{ analysis.rows }}
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="alert alert-success mb-0">
-                    <strong>总列数</strong><br>{{ analysis.cols }}
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="alert alert-warning mb-0">
-                    <strong>重复行数</strong><br>{{ analysis.duplicate_rows }}
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="alert alert-info mb-0">
-                    <strong>质量评分</strong><br>{{ analysis.quality_score }} / 100（{{ analysis.quality_level }}）
-                </div>
+<section class="metric-grid">
+    <div class="metric-card metric-blue">
+        <div class="metric-label">总行数</div>
+        <div class="metric-value">{{ analysis.rows }}</div>
+    </div>
+    <div class="metric-card metric-green">
+        <div class="metric-label">总列数</div>
+        <div class="metric-value">{{ analysis.cols }}</div>
+    </div>
+    <div class="metric-card metric-yellow">
+        <div class="metric-label">重复行数</div>
+        <div class="metric-value">{{ analysis.duplicate_rows }}</div>
+    </div>
+    <div class="metric-card metric-cyan">
+        <div class="metric-label">质量评分</div>
+        <div class="metric-value">{{ analysis.quality_score }} / 100</div>
+        <div class="metric-extra">等级：{{ analysis.quality_level }}</div>
+    </div>
+</section>
+
+<section class="stable-two-col">
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3>问题摘要</h3>
+            <span class="status-chip">{{ analysis.profile_name }}</span>
+        </div>
+
+        <div class="info-badges">
+            <span>缺失率 {{ analysis.missing_rate }}%</span>
+            <span>重复率 {{ analysis.duplicate_rate }}%</span>
+            <span>关键字段缺失行 {{ analysis.critical_missing_rows }}</span>
+            <span>规则违规行 {{ analysis.rule_violation_rows }}</span>
+        </div>
+
+        <ul class="summary-list">
+            {% for item in analysis.issue_summary %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+
+        <div class="mini-block">
+            <div class="mini-title">推荐处理策略</div>
+            <div class="strategy-tags">
+                {% for action in analysis.recommended_actions %}
+                <span>{{ action }}</span>
+                {% endfor %}
             </div>
         </div>
 
-        <div class="row g-3 mt-2">
-            <div class="col-md-6">
-                <div class="card border-0 bg-light">
-                    <div class="card-body">
-                        <h5>整体指标</h5>
-                        <p class="mb-1">缺失率：{{ analysis.missing_rate }}%</p>
-                        <p class="mb-1">重复率：{{ analysis.duplicate_rate }}%</p>
-                    </div>
-                </div>
+        <div class="mini-block">
+            <div class="mini-title">识别到的关键字段</div>
+            {% if analysis.critical_columns %}
+            <div class="strategy-tags">
+                {% for col in analysis.critical_columns %}
+                <span>{{ col }}</span>
+                {% endfor %}
             </div>
-            <div class="col-md-6">
-                <canvas id="missingChart"></canvas>
-            </div>
+            {% else %}
+            <p class="muted-text">未识别到预设关键字段，将按通用模式进行分析。</p>
+            {% endif %}
         </div>
     </div>
-</div>
 
-<div class="card shadow-sm mb-4">
-    <div class="card-body p-4">
-        <h4 class="mb-3">字段质量明细</h4>
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped">
-                <thead>
-                    <tr>
-                        <th>列名</th>
-                        <th>缺失值数量</th>
-                        <th>数据类型</th>
-                        <th>异常值数量</th>
-                    </tr>
-                </thead>
-                <tbody>
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3>缺失值分布图</h3>
+            <span class="status-chip">Chart</span>
+        </div>
+        <div class="chart-box">
+            <canvas id="missingChart"></canvas>
+        </div>
+    </div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <h3>字段质量明细</h3>
+        <span class="status-chip">Detail Table</span>
+    </div>
+
+    <div class="table-responsive stable-table-scroll">
+        <table class="table custom-table align-middle">
+            <thead>
+                <tr>
+                    <th>列名</th>
+                    <th>缺失值数量</th>
+                    <th>数据类型</th>
+                    <th>异常值数量</th>
+                    <th>规则违规数量</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for col in columns %}
+                <tr>
+                    <td><span class="field-name">{{ col }}</span></td>
+                    <td>{{ analysis.missing_values.get(col, 0) }}</td>
+                    <td>{{ analysis.column_types.get(col, '-') }}</td>
+                    <td>{{ analysis.outlier_counts.get(col, 0) }}</td>
+                    <td>{{ analysis.rule_violations_by_column.get(col, 0) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <h3>清洗策略配置</h3>
+        <span class="status-chip">Cleaning Rules</span>
+    </div>
+
+    <form action="/clean_csv/{{ storage_filename }}" method="post" class="clean-form">
+        <input type="hidden" name="original_filename" value="{{ filename }}">
+        <div class="clean-option-grid">
+            <label class="clean-option">
+                <input type="checkbox" name="remove_duplicates" checked>
+                <div>
+                    <strong>删除重复记录</strong>
+                    <p>优先移除完全重复的数据行。</p>
+                </div>
+            </label>
+
+            <label class="clean-option">
+                <input type="checkbox" name="drop_missing_critical" checked>
+                <div>
+                    <strong>删除关键字段缺失记录</strong>
+                    <p>仅删除关键字段缺失的行，避免非关键字段缺失导致大规模误删。</p>
+                </div>
+            </label>
+
+            <label class="clean-option">
+                <input type="checkbox" name="remove_invalid">
+                <div>
+                    <strong>删除领域规则违规记录</strong>
+                    <p>移除不符合预设领域规则的记录。</p>
+                </div>
+            </label>
+        </div>
+
+        <div class="action-row">
+            <button type="submit" class="primary-btn">执行清洗</button>
+            <a href="/" class="secondary-btn">返回首页</a>
+        </div>
+    </form>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <h3>前 10 行数据预览</h3>
+        <span class="status-chip">Sample Preview</span>
+    </div>
+
+    <div class="table-responsive stable-table-scroll">
+        <table class="table custom-table preview-table">
+            <thead>
+                <tr>
                     {% for col in columns %}
-                    <tr>
-                        <td>{{ col }}</td>
-                        <td>{{ analysis.missing_values[col] }}</td>
-                        <td>{{ analysis.column_types[col] }}</td>
-                        <td>{{ analysis.outlier_counts.get(col, 0) }}</td>
-                    </tr>
+                    <th>{{ col }}</th>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<div class="card shadow-sm mb-4">
-    <div class="card-body p-4">
-        <h4 class="mb-3">前 10 行数据预览</h4>
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover">
-                <thead>
-                    <tr>
-                        {% for col in columns %}
-                        <th>{{ col }}</th>
-                        {% endfor %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in tables %}
-                    <tr>
-                        {% for col in columns %}
-                        <td>{{ row[col] }}</td>
-                        {% endfor %}
-                    </tr>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in tables %}
+                <tr>
+                    {% for col in columns %}
+                    <td>{{ row[col] }}</td>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
-</div>
-
-<div class="card shadow-sm">
-    <div class="card-body p-4">
-        <h4 class="mb-3">执行清洗</h4>
-        <form action="/clean_csv/{{ filename }}" method="post">
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="drop_na" id="drop_na">
-                <label class="form-check-label" for="drop_na">
-                    同时删除含缺失值的行
-                </label>
-            </div>
-
-            <button type="submit" class="btn btn-danger">执行清洗</button>
-            <a href="/" class="btn btn-secondary">返回首页</a>
-        </form>
-    </div>
-</div>
+</section>
 
 <script>
-const ctx = document.getElementById('missingChart');
-new Chart(ctx, {
-    type: 'bar',
-    data: {
-        labels: {{ analysis.chart_labels | tojson }},
-        datasets: [{
-            label: '缺失值数量',
-            data: {{ analysis.chart_values | tojson }},
-            borderWidth: 1
-        }]
-    },
-    options: {
-        responsive: true,
-        plugins: {
-            legend: {
-                display: true
-            }
+document.addEventListener("DOMContentLoaded", function () {
+    const canvas = document.getElementById("missingChart");
+    if (!canvas) return;
+
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: {{ analysis.chart_labels | tojson }},
+            datasets: [{
+                label: "缺失值数量",
+                data: {{ analysis.chart_values | tojson }},
+                borderWidth: 1
+            }]
         },
-        scales: {
-            y: {
-                beginAtZero: true
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            normalized: true,
+            plugins: {
+                legend: { display: true }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        autoSkip: true,
+                        maxRotation: 30,
+                        minRotation: 0,
+                        maxTicksLimit: 8
+                    }
+                },
+                y: {
+                    beginAtZero: true
+                }
             }
         }
-    }
+    });
 });
 </script>
 {% endblock %}

@@ -3,20 +3,72 @@
 {% block title %}首页 - AI训练数据质量检查与交付平台{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm">
-    <div class="card-body p-4">
-        <h2 class="mb-3">AI训练数据质量检查与交付平台</h2>
-        <p class="text-muted">
-            支持 CSV 训练数据上传、质量评分、缺失值/重复值检测、清洗结果导出与历史记录追踪。
+<section class="hero-card">
+    <div class="hero-left">
+        <span class="hero-badge">Data Quality Platform</span>
+        <h1>AI训练数据质量检查与交付平台</h1>
+        <p class="hero-desc">
+            面向训练数据交付场景，支持 CSV 上传、质量分析、领域规则校验、清洗导出与用户级历史追踪，
+            以轻量级 Web 平台形式完成数据质检闭环。
         </p>
 
-        <form action="/upload_csv" method="post" enctype="multipart/form-data">
-            <div class="mb-3">
-                <label class="form-label">上传 CSV 文件</label>
-                <input type="file" class="form-control" name="file" accept=".csv" required>
-            </div>
-            <button type="submit" class="btn btn-primary">上传并分析</button>
-        </form>
+        <div class="feature-pills">
+            <span>缺失值检测</span>
+            <span>重复记录识别</span>
+            <span>领域规则校验</span>
+            <span>质量评分</span>
+            <span>结果导出</span>
+            <span>个人历史追踪</span>
+        </div>
     </div>
-</div>
+
+    <div class="hero-right">
+        {% if logged_in %}
+        <div class="upload-card">
+            <div class="section-tag">上传入口</div>
+            <h3>上传 CSV 数据文件</h3>
+            <p class="muted-text">当前登录用户：{{ session.get("username") }}。上传后的处理历史仅你自己可见。</p>
+
+            <form action="/upload_csv" method="post" enctype="multipart/form-data" class="upload-form">
+                <label class="upload-input-wrap">
+                    <span class="upload-label">选择文件</span>
+                    <input type="file" name="file" accept=".csv" required>
+                </label>
+                <button type="submit" class="primary-btn">上传并分析</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="upload-card">
+            <div class="section-tag">账户入口</div>
+            <h3>先登录或注册账号</h3>
+            <p class="muted-text">
+                登录后可使用上传、清洗、下载和历史记录功能。每个账户拥有独立的处理历史，并支持删除自己的历史记录。
+            </p>
+
+            <div class="action-row">
+                <a href="/login" class="primary-btn">去登录</a>
+                <a href="/register" class="secondary-btn">去注册</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="overview-grid">
+    <div class="overview-card">
+        <div class="icon-box">01</div>
+        <h4>质量分析</h4>
+        <p>自动统计缺失值、重复记录、数值异常和领域规则违规情况，生成质量评分与等级。</p>
+    </div>
+    <div class="overview-card">
+        <div class="icon-box">02</div>
+        <h4>规则清洗</h4>
+        <p>支持按重复记录、关键字段缺失和领域规则违规记录进行配置化清洗处理。</p>
+    </div>
+    <div class="overview-card">
+        <div class="icon-box">03</div>
+        <h4>用户历史追踪</h4>
+        <p>每个用户仅查看自己的处理记录，并可删除个人历史，形成更接近真实平台的多用户使用场景。</p>
+    </div>
+</section>
 {% endblock %}
